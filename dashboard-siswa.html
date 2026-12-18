@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Siswa - GO-LES</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        /* Rating bintang: DOM urut 5→1 dan ditampilkan terbalik, jadi "~ label" menyalakan bintang di kirinya */
+        .star-rating label { color: #cbd5e1; transition: color .15s; }
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label { color: #f59e0b; }
+        .star-rating input:focus-visible + label { outline: 2px solid #f59e0b; outline-offset: 2px; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col relative">
+
+    <!-- Top Navbar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-sky-600 text-white w-9 h-9 rounded-xl flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <span class="font-extrabold text-lg tracking-tight">GO-LES <span class="text-sky-600 text-xs font-semibold">Siswa</span></span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="kehadiran-siswa.html" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2">
+        <i class="fa-solid fa-circle-check"></i> Konfirmasi Kehadiran
+    </a>
+                <div class="flex items-center gap-2">
+                    <img id="student-avatar" src="https://ui-avatars.com/api/?name=Siswa" class="w-8 h-8 rounded-full border border-slate-200 object-cover">
+                    <span id="student-name-nav" class="font-bold text-xs text-slate-800">Siswa</span>
+                </div>
+                <button onclick="logout()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-xl text-xs font-bold transition" title="Keluar">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Banner Header Siswa -->
+        <div class="bg-gradient-to-r from-sky-600 to-sky-800 text-white p-6 rounded-3xl shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-xl font-extrabold">Selamat Datang, <span id="student-name">Siswa</span>!</h1>
+                <p class="text-xs text-sky-100 mt-1">Temukan tutor privat profesional dan atur jadwal belajar sesuai kebutuhanmu.</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/20 text-xs font-semibold">
+                <i class="fa-solid fa-graduation-cap text-sky-300"></i> Akun Siswa Aktif
+            </div>
+        </div>
+
+        <div class="flex border-b border-slate-200 gap-2 bg-white px-4 pt-3 rounded-2xl border border-slate-200 shadow-sm">
+            <button id="student-tab-catalog" onclick="switchStudentTab('catalog')" class="py-3 px-5 text-xs font-bold border-b-2 border-sky-600 text-sky-600 transition flex items-center gap-2">
+                <i class="fa-solid fa-magnifying-glass"></i> Cari Tutor & Katalog
+            </button>
+            <button id="student-tab-schedule" onclick="switchStudentTab('schedule')" class="py-3 px-5 text-xs font-bold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center gap-2">
+                <i class="fa-solid fa-calendar-check"></i> Jadwal Les Saya
+            </button>
+            <button id="student-tab-videos" onclick="switchStudentTab('videos')" class="py-3 px-5 text-xs font-bold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center gap-2">
+                <i class="fa-solid fa-film"></i> Video Langganan
+            </button>
+        </div>
+        <div id="student-section-catalog" class="space-y-6">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider"><i class="fa-solid fa-filter text-sky-600"></i> Filter Cari Tutor</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Mata Pelajaran</label>
+                        <select id="filter-subject" onchange="filterTutors()" class="w-full text-xs p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-slate-50 font-medium">
+                            <option value="all">Semua Mata Pelajaran</option>
+                            <option value="Matematika">Matematika</option>
+                            <option value="B. Indonesia">B. Indonesia</option>
+                            <option value="B. Inggris">B. Inggris</option>
+                            <option value="Fisika">Fisika</option>
+                            <option value="Kimia">Kimia</option>
+                            <option value="Biologi">Biologi</option>
+                            <option value="Sosiologi">Sosiologi</option>
+                            <option value="Sejarah">Sejarah</option>
+                            <option value="Pancasila">Pancasila</option>
+                            <option value="Geografi">Geografi</option>
+                            <option value="Informatika">Informatika</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tingkat Sekolah</label>
+                        <select id="filter-level" onchange="filterTutors()" class="w-full text-xs p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-slate-50 font-medium">
+                            <option value="all">Semua Tingkat</option>
+                            <option value="SD">SD</option>
+                            <option value="SMP">SMP</option>
+                            <option value="SMA">SMA</option>
+                            <option value="Umum">Umum</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Cari Nama / Domisili</label>
+                        <input type="text" id="search-keyword" onkeyup="filterTutors()" placeholder="Ketik nama tutor / kota..." class="w-full text-xs p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-slate-50">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chalkboard-user text-sky-600"></i> Rekomendasi Tutor Terverifikasi
+                </h3>
+                <div id="tutor-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <p class="col-span-full text-center text-xs text-slate-400 py-8">Memuat rekomendasi tutor...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="student-section-schedule" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-sky-600"></i> Jadwal Les Privat Kamu
+                </h3>
+                <span class="text-xs text-slate-400 font-medium">Diurutkan berdasar tanggal les terdekat</span>
+            </div>
+
+            <div id="student-bookings-list" class="space-y-3">
+                <p class="text-center text-xs text-slate-400 py-6">Memuat jadwal les...</p>
+            </div>
+        </div>
+
+        <div id="student-section-videos" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-film text-emerald-600"></i> Video Mengajar yang Kamu Langgani
+                </h3>
+                <span class="text-xs text-slate-400 font-medium">Langganan berlaku 30 hari sejak pembayaran</span>
+            </div>
+
+            <div id="my-video-subs-list" class="space-y-3">
+                <p class="text-center text-xs text-slate-400 py-6">Memuat langganan video...</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Langganan Video Mengajar -->
+    <div id="video-sub-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeVideoSubscriptionModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg" aria-label="Tutup">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 pr-8">
+                <img id="video-sub-tutor-avatar" src="" alt="" class="w-12 h-12 rounded-2xl object-cover border border-slate-200">
+                <div>
+                    <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider"><i class="fa-solid fa-video"></i> Video Mengajar</span>
+                    <h3 id="video-sub-tutor-name" class="font-extrabold text-slate-900 text-sm">Nama Tutor</h3>
+                    <p id="video-sub-tutor-subject" class="text-xs text-sky-600 font-semibold">Mata Pelajaran</p>
+                </div>
+            </div>
+
+            <a id="video-sub-intro-link" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-600 hover:underline">
+                <i class="fa-brands fa-youtube"></i> Tonton video perkenalan (gratis)
+            </a>
+
+            <div id="video-sub-subscribe-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                <ul class="text-[11px] text-emerald-800 space-y-1">
+                    <li><i class="fa-solid fa-check text-emerald-600"></i> Akses semua video mengajar tutor ini selama 30 hari</li>
+                    <li><i class="fa-solid fa-check text-emerald-600"></i> Beri ulasan untuk membantu tutor mendapat verifikasi offline</li>
+                </ul>
+                <button id="btn-subscribe-video" onclick="subscribeToVideo()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-emerald-600/20">
+                    Langganan Sekarang
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <h4 class="text-xs font-bold text-slate-700">Daftar Video</h4>
+                <div id="video-sub-gated-list" class="space-y-2"></div>
+            </div>
+
+            <div id="video-sub-review-box" class="hidden space-y-3 border-t border-slate-100 pt-4">
+                <p id="video-sub-expiry-info" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
+
+                <form id="video-review-form" onsubmit="submitVideoReview(event)" class="space-y-3">
+                    <h4 class="text-xs font-bold text-slate-700">Beri Ulasan Video Mengajar</h4>
+                    <div class="star-rating flex flex-row-reverse justify-end gap-1 text-2xl" id="video-review-stars">
+                        <input type="radio" id="vr-star-5" name="video-review-rating" value="5" class="sr-only">
+                        <label for="vr-star-5" class="cursor-pointer" title="5 bintang"><i class="fa-solid fa-star"></i></label>
+                        <input type="radio" id="vr-star-4" name="video-review-rating" value="4" class="sr-only">
+                        <label for="vr-star-4" class="cursor-pointer" title="4 bintang"><i class="fa-solid fa-star"></i></label>
+                        <input type="radio" id="vr-star-3" name="video-review-rating" value="3" class="sr-only">
+                        <label for="vr-star-3" class="cursor-pointer" title="3 bintang"><i class="fa-solid fa-star"></i></label>
+                        <input type="radio" id="vr-star-2" name="video-review-rating" value="2" class="sr-only">
+                        <label for="vr-star-2" class="cursor-pointer" title="2 bintang"><i class="fa-solid fa-star"></i></label>
+                        <input type="radio" id="vr-star-1" name="video-review-rating" value="1" class="sr-only">
+                        <label for="vr-star-1" class="cursor-pointer" title="1 bintang"><i class="fa-solid fa-star"></i></label>
+                    </div>
+                    <textarea id="video-review-comment" rows="3" maxlength="500" placeholder="Ceritakan pengalamanmu menonton video mengajar tutor ini..." class="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-emerald-600 bg-slate-50"></textarea>
+                    <button type="submit" id="btn-submit-video-review" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                        Kirim Ulasan
+                    </button>
+                </form>
+
+                <div id="video-review-done" class="hidden text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-4">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-lg block mb-1"></i>
+                    Kamu sudah memberi ulasan untuk langganan ini. Terima kasih!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Rating Sesi Les -->
+    <div id="session-rating-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeSessionRatingModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg" aria-label="Tutup">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="text-center space-y-1">
+                <div class="bg-amber-100 text-amber-500 w-12 h-12 rounded-2xl flex items-center justify-center mx-auto text-xl">
+                    <i class="fa-solid fa-star"></i>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-sm">Bagaimana sesi les kamu?</h3>
+                <p class="text-xs text-slate-500">Tutor: <b id="session-rating-tutor">-</b></p>
+                <p id="session-rating-date" class="text-[11px] text-slate-400">-</p>
+            </div>
+
+            <form id="session-rating-form" onsubmit="submitSessionRating(event)" class="space-y-3">
+                <div class="star-rating flex flex-row-reverse justify-center gap-1.5 text-3xl">
+                    <input type="radio" id="sr-star-5" name="session-rating" value="5" class="sr-only">
+                    <label for="sr-star-5" class="cursor-pointer" title="5 bintang"><i class="fa-solid fa-star"></i></label>
+                    <input type="radio" id="sr-star-4" name="session-rating" value="4" class="sr-only">
+                    <label for="sr-star-4" class="cursor-pointer" title="4 bintang"><i class="fa-solid fa-star"></i></label>
+                    <input type="radio" id="sr-star-3" name="session-rating" value="3" class="sr-only">
+                    <label for="sr-star-3" class="cursor-pointer" title="3 bintang"><i class="fa-solid fa-star"></i></label>
+                    <input type="radio" id="sr-star-2" name="session-rating" value="2" class="sr-only">
+                    <label for="sr-star-2" class="cursor-pointer" title="2 bintang"><i class="fa-solid fa-star"></i></label>
+                    <input type="radio" id="sr-star-1" name="session-rating" value="1" class="sr-only">
+                    <label for="sr-star-1" class="cursor-pointer" title="1 bintang"><i class="fa-solid fa-star"></i></label>
+                </div>
+                <textarea id="session-rating-comment" rows="3" maxlength="500" placeholder="Ceritakan pengalaman belajarmu (opsional)..." class="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-amber-500 bg-slate-50"></textarea>
+                <button type="submit" id="btn-submit-session-rating" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-amber-500/20">
+                    Kirim Rating
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Simulasi Pembayaran Langganan Video -->
+    <div id="video-payment-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeVideoPaymentModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg" aria-label="Tutup">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="text-center space-y-1 pr-6 pl-6">
+                <span class="inline-block bg-amber-100 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-md">Simulasi pembayaran (demo)</span>
+                <h3 class="font-extrabold text-slate-900 text-sm">Pembayaran Langganan Video</h3>
+                <p id="pay-tutor-name" class="text-xs text-slate-500">Tutor: -</p>
+                <p id="pay-amount-display" class="text-2xl font-extrabold text-indigo-700">Rp 0</p>
+                <p class="text-[10px] text-slate-400">per 30 hari</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="pay-method-qris" onclick="switchPayMethod('qris')">
+                    <i class="fa-solid fa-qrcode text-lg"></i> QRIS
+                </button>
+                <button type="button" id="pay-method-tf" onclick="switchPayMethod('tf')">
+                    <i class="fa-solid fa-building-columns text-lg"></i> Transfer Bank
+                </button>
+            </div>
+
+            <div id="pay-box-qris" class="text-center bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2">
+                <i class="fa-solid fa-qrcode text-8xl text-slate-800"></i>
+                <p class="text-[11px] text-slate-500">Scan QR dengan e-wallet / m-banking kamu</p>
+            </div>
+
+            <div id="pay-box-tf" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1 text-[11px] text-slate-600">
+                <p>Transfer ke rekening GO-LES:</p>
+                <p class="text-sm font-extrabold text-slate-900">BCA 123-456-7890</p>
+                <p>a.n GO-LES Admin</p>
+            </div>
+
+            <button id="btn-confirm-video-pay" onclick="processDummyPayment()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-indigo-600/20">
+                <i class="fa-solid fa-circle-check"></i> Bayar & Aktifkan Langganan
+            </button>
+        </div>
+    </div>
+
+    <div id="booking-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeBookingModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <img id="booking-modal-avatar" src="" class="w-12 h-12 rounded-2xl object-cover border border-slate-200">
+                <div>
+                    <h3 id="booking-modal-tutor-name" class="font-extrabold text-slate-900 text-sm">Nama Tutor</h3>
+                    <p id="booking-modal-tutor-subject" class="text-xs text-sky-600 font-semibold">Mata Pelajaran</p>
+                    <span id="booking-modal-price" class="text-xs font-extrabold text-slate-800 block mt-0.5">Rp 0/jam</span>
+                </div>
+            </div>
+
+            <form id="booking-form" onsubmit="submitBooking(event)" class="space-y-4">
+                <input type="hidden" id="booking-form-mode" value="online">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Mode Sesi Belajar:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="booking-mode-btn-online" onclick="setBookingMode('online')" class="p-3 border rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border-sky-600 bg-sky-50 text-sky-700">
+                            <i class="fa-solid fa-video"></i> Online
+                        </button>
+                        <button type="button" id="booking-mode-btn-offline" onclick="setBookingMode('offline')" class="p-3 border rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition border-slate-200 text-slate-600">
+                            <i class="fa-solid fa-house-user"></i> Offline
+                        </button>
+                    </div>
+                    <p id="booking-offline-locked-notice" class="hidden text-[10px] text-amber-600 bg-amber-50 border border-amber-200 p-2 rounded-lg mt-2 font-medium">
+                        <i class="fa-solid fa-lock"></i> Tutor ini belum terverifikasi untuk mengajar offline oleh Admin.
+                    </p>
+                </div>
+
+                <div id="booking-offline-location-row" class="hidden bg-slate-50 border border-slate-200 p-3.5 rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">Pilih Lokasi Les Offline:</label>
+                    <div class="space-y-1.5 text-xs">
+                        <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="offline-location-choice" value="rumah_siswa" onchange="toggleStudentAddressInput(true)" class="accent-sky-600">
+                            Tutor datang ke Rumah Saya
+                        </label>
+                        <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="offline-location-choice" value="rumah_tutor" onchange="toggleStudentAddressInput(false)" class="accent-sky-600">
+                            Saya datang ke Rumah Tutor
+                        </label>
+                    </div>
+
+                    <div id="student-address-container" class="hidden pt-2 space-y-1">
+                        <label class="block text-[11px] font-bold text-slate-700">Alamat Lengkap Rumah Kamu:</label>
+                        <textarea id="booking-student-address" placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan, Kota" class="w-full text-xs p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-white" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Sesi Belajar</label>
+                        <input type="date" id="booking-date" required class="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Kamu</label>
+                        <input type="tel" id="booking-phone" required placeholder="08123456789" class="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-sky-600 bg-slate-50">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-3.5 border border-slate-200 rounded-xl space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">Pilih Jam Sesi Mengajar:</label>
+                    <div id="booking-available-hours-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <p class="col-span-full text-xs text-slate-400">Pilih tanggal terlebih dahulu...</p>
+                    </div>
+                </div>
+
+                <div class="bg-sky-50 border border-sky-200 p-3.5 rounded-xl space-y-2 text-xs">
+                    <label class="block font-bold text-sky-800">
+                        <i class="fa-solid fa-receipt"></i> Pembayaran Sesi Les
+                    </label>
+                    <p class="text-slate-600 text-[11px]">Transfer pembayaran ke Rekening Bank GO-LES (BCA: <b>123-456-7890</b> a.n GO-LES Admin).</p>
+                    <div>
+                        <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Foto Bukti Transfer *</label>
+                        <input type="file" id="booking-payment-proof-file" accept="image/*" required class="w-full text-xs bg-white border border-sky-200 p-2 rounded-xl">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-booking" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-sky-600/20">
+                    Konfirmasi & Bayar Sesi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+        <div id="chat-modal" class="hidden w-80 sm:w-96 bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[500px] transition-all duration-300">
+            <div id="chat-header-list" class="bg-emerald-600 text-white p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i>
+                    <div>
+                        <h4 class="font-bold text-sm leading-tight">Pesan Obrolan</h4>
+                        <p class="text-[10px] text-emerald-100">Daftar percakapan dengan tutor</p>
+                    </div>
+                </div>
+                <button onclick="closeChatModal()" class="text-white hover:text-emerald-200 text-lg transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="chat-header-room" class="hidden bg-emerald-600 text-white p-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="showChatList()" class="text-white hover:text-emerald-200 text-sm mr-1">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <img id="chat-target-avatar" src="https://ui-avatars.com/api/?name=Tutor" class="w-9 h-9 rounded-full border border-white/30 object-cover">
+                    <div>
+                        <h4 id="chat-target-name" class="font-bold text-xs leading-tight">Nama Tutor</h4>
+                        <span class="text-[9px] text-emerald-100 flex items-center gap-1 mt-0.5"><i class="fa-solid fa-circle text-emerald-300 text-[6px]"></i> Online</span>
+                    </div>
+                </div>
+                <button onclick="closeChatModal()" class="text-white hover:text-emerald-200 text-lg transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="chat-view-list" class="flex-1 p-3 overflow-y-auto space-y-2 bg-slate-50 text-xs">
+                <div id="chat-contacts-container" class="space-y-1.5">
+                    <p class="text-center text-slate-400 py-6 text-[11px]">Memuat percakapan...</p>
+                </div>
+            </div>
+
+            <div id="chat-view-room" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+                <div id="chat-messages-box" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-100/70 text-xs">
+                    <p class="text-center text-slate-400 py-6 text-[11px]">Belum ada percakapan.</p>
+                </div>
+
+                <form id="chat-form" onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-100 flex gap-2">
+                    <input type="text" id="chat-input" required placeholder="Tulis pesan..." class="flex-1 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-emerald-500 bg-slate-50">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <button id="floating-chat-btn" onclick="toggleFloatingChat()" class="bg-emerald-600 hover:bg-emerald-700 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-xl hover:scale-105 transition-all duration-300">
+            <i class="fa-brands fa-whatsapp text-3xl"></i>
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto">
+        &copy; 2026 GO-LES. Hak Cipta Dilindungi.
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/offline-mode.js"></script>
+    <script src="js/video-subscription.js"></script>
+    <script src="js/session-rating.js"></script>
+    <script>
+        let currentStudent = null;
+        let rawApprovedTutors = [];
+        let studentBookingsCache = [];
+        let currentChatTargetUserId = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkStudentAuth();
+            await loadApprovedTutors();
+            await loadMyVideoSubscriptions();
+            listenToRealtimeChat();
+
+            // Dari halaman kehadiran: dashboard-siswa.html?tab=schedule&rate=<bookingId>
+            const params = new URLSearchParams(window.location.search);
+            if (['catalog', 'schedule', 'videos'].includes(params.get('tab'))) switchStudentTab(params.get('tab'));
+            if (params.get('rate')) openSessionRatingModal(params.get('rate'));
+            if (params.toString()) history.replaceState(null, '', window.location.pathname);
+        });
+
+        async function checkStudentAuth() {
+    await getSupabase()
+
+    if (!_supabase) {
+        console.error("Gagal terhubung ke Supabase.");
+        return;
+    }
+
+    const { data: { user } } = await _supabase.auth.getUser();
+    if (!user) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    currentStudent = user;
+    const studentNameStr = user.user_metadata?.name || user.email.split('@')[0];
+    
+    document.getElementById('student-name').innerText = studentNameStr;
+    document.getElementById('student-name-nav').innerText = studentNameStr;
+    document.getElementById('student-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(studentNameStr)}`;
+
+    await loadStudentBookings(user.id);
+    await loadChatContacts();
+}
+
+        function switchStudentTab(tab) {
+            const activeClass = 'py-3 px-5 text-xs font-bold border-b-2 border-sky-600 text-sky-600 transition flex items-center gap-2';
+            const inactiveClass = 'py-3 px-5 text-xs font-bold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center gap-2';
+
+            ['catalog', 'schedule', 'videos'].forEach(name => {
+                const isActive = name === tab;
+                document.getElementById(`student-tab-${name}`).className = isActive ? activeClass : inactiveClass;
+                document.getElementById(`student-section-${name}`).classList.toggle('hidden', !isActive);
+            });
+
+            if (tab === 'videos') loadMyVideoSubscriptions();
+        }
+
+        async function loadApprovedTutors() {
+            const { data: tutors, error } = await _supabase
+                .from('tutors')
+                .select('*')
+                .eq('role', 'tutor')
+                .eq('status', 'approved')
+                .order('rating', { ascending: false });
+
+            if (error || !tutors) {
+                document.getElementById('tutor-cards-grid').innerHTML = `<p class="col-span-full text-center text-xs text-rose-500 py-8">Gagal memuat katalog tutor.</p>`;
+                return;
+            }
+
+            rawApprovedTutors = tutors;
+            filterTutors();
+        }
+
+        function filterTutors() {
+            const subject = document.getElementById('filter-subject').value;
+            const level = document.getElementById('filter-level').value;
+            const keyword = document.getElementById('search-keyword').value.toLowerCase().trim();
+
+            const filtered = rawApprovedTutors.filter(t => {
+                const matchSubject = subject === 'all' || (t.subject || '').includes(subject);
+                const matchLevel = level === 'all' || (t.level || '').includes(level);
+                const matchKeyword = (t.name || '').toLowerCase().includes(keyword) || (t.location || '').toLowerCase().includes(keyword);
+                return matchSubject && matchLevel && matchKeyword;
+            });
+
+            renderTutorGrid(filtered);
+        }
+
+        function renderTutorGrid(list) {
+            const grid = document.getElementById('tutor-cards-grid');
+            grid.innerHTML = '';
+
+            if (list.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-8">Tidak ada tutor yang sesuai dengan kriteria filter.</p>`;
+                return;
+            }
+
+            list.forEach(t => {
+                const offlineBadge = t.is_offline_verified 
+                    ? `<span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-2 py-0.5 rounded-md"><i class="fa-solid fa-house-user"></i> Verifikasi Offline</span>`
+                    : '';
+
+                grid.innerHTML += `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm hover:border-sky-300 transition flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <img src="${t.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.name)}" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
+                                <div>
+                                    <h4 class="font-bold text-slate-900 text-sm">${t.name}</h4>
+                                    <p class="text-xs text-sky-600 font-semibold">${t.subject} (${t.level || 'Umum'})</p>
+                                    <div class="flex items-center gap-1 text-[11px] text-amber-500 font-bold mt-0.5">
+                                        <i class="fa-solid fa-star"></i> <span>${t.rating || 'Baru'}</span>
+                                        <span class="text-slate-400 font-normal">(${t.total_reviews || 0} ulasan)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <p><i class="fa-solid fa-location-dot text-slate-400"></i> ${t.location || 'Online'}</p>
+                                <p><i class="fa-regular fa-clock text-slate-400"></i> ${t.available_hours || 'Belum diatur'}</p>
+                            </div>
+
+                            ${offlineBadge}
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block font-semibold">TARIF SESI</span>
+                                    <span class="text-xs font-extrabold text-slate-900">Rp ${(t.price || 0).toLocaleString('id-ID')}/jam</span>
+                                </div>
+                                <button onclick="openBookingModal(${t.id})" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm">
+                                    Pesan Sesi
+                                </button>
+                            </div>
+                            <button onclick="startChatWithTutor(${t.id})" ${t.user_id ? '' : 'disabled title="Tutor belum bisa menerima pesan"'} class="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs transition disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-comment-dots text-emerald-600"></i> Chat Tutor
+                            </button>
+                            <button onclick="openVideoSubscriptionModal(${t.id})" class="w-full flex items-center justify-between gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold px-3 py-2 rounded-xl text-xs transition">
+                                <span><i class="fa-solid fa-circle-play"></i> Video Mengajar</span>
+                                <span class="text-[11px]">${getVideoSubPrice(t) > 0 ? `Rp ${getVideoSubPrice(t).toLocaleString('id-ID')}/bulan` : 'Belum dibuka'}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // FUNGSI LOAD JADWAL DETAIL LENGKAP SISWA
+        async function loadStudentBookings(studentId) {
+            const container = document.getElementById('student-bookings-list');
+            if (!container) return;
+
+            const { data: bookings, error } = await _supabase
+                .from('bookings')
+                .select('*, tutors(name, subject, phone_number, location, user_id, avatar)')
+                .eq('student_id', studentId)
+                .order('booking_date', { ascending: true });
+
+            if (error || !bookings || bookings.length === 0) {
+                studentBookingsCache = [];
+                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Kamu belum memiliki jadwal les privat.</p>`;
+                return;
+            }
+
+            studentBookingsCache = bookings;
+            container.innerHTML = '';
+            bookings.forEach(b => {
+                const tutorName = b.tutors ? b.tutors.name : 'Tutor GO-LES';
+                const tutorSubject = b.tutors ? b.tutors.subject : 'Mata Pelajaran';
+
+                let modeText = '';
+                if (b.session_mode === 'online') {
+                    modeText = `<span class="text-sky-600 font-bold"><i class="fa-solid fa-video"></i> Online (Google Meet / Zoom)</span>`;
+                } else if (b.offline_location === 'rumah_siswa') {
+                    modeText = `<span class="text-amber-700 font-bold"><i class="fa-solid fa-house-user"></i> Offline (Tutor datang ke rumah kamu)</span>`;
+                } else {
+                    modeText = `<span class="text-indigo-700 font-bold"><i class="fa-solid fa-building-user"></i> Offline (Kamu datang ke rumah tutor)</span>`;
+                }
+
+                // Selesai = PIN diverifikasi, atau sudah dikonfirmasi dan jam sesinya lewat
+                const isCompleted = isSessionFinished(b);
+                let statusBadge;
+                if (isCompleted) {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-white"><i class="fa-solid fa-flag-checkered"></i> Sesi telah selesai</span>`;
+                } else if (b.status === 'confirmed') {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> Sesi Dikonfirmasi</span>`;
+                } else {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700"><i class="fa-solid fa-clock"></i> Menunggu Verifikasi Admin</span>`;
+                }
+
+                let ratingSection = '';
+                if (isCompleted && b.session_rating) {
+                    ratingSection = `
+                        <div class="text-xs bg-amber-50 p-3 rounded-xl border border-amber-200 space-y-1">
+                            <span class="text-amber-700 block font-semibold text-[10px]">RATING KAMU</span>
+                            <div class="text-sm">${renderStarDisplay(b.session_rating)}</div>
+                            ${b.session_review ? `<p class="text-[11px] text-slate-600 italic">"${escapeHtml(b.session_review)}"</p>` : ''}
+                        </div>`;
+                } else if (isCompleted) {
+                    ratingSection = `
+                        <button onclick="openSessionRatingModal('${escapeHtml(b.id)}')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm">
+                            <i class="fa-solid fa-star"></i> Beri Rating Sesi Ini
+                        </button>`;
+                }
+
+                container.innerHTML += `
+                    <div class="${isCompleted ? 'bg-slate-50' : 'bg-white'} border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm hover:border-slate-300 transition">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm">${tutorName}</h4>
+                                <p class="text-xs text-sky-600 font-semibold">${tutorSubject}</p>
+                            </div>
+                            <div>${statusBadge}</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <div>
+                                <span class="text-slate-400 block font-semibold text-[10px]">JADWAL TANGGAL</span>
+                                <span class="font-bold text-slate-800"><i class="fa-regular fa-calendar text-sky-600"></i> ${b.booking_date}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block font-semibold text-[10px]">JAM SESI LES</span>
+                                <span class="font-bold text-slate-800"><i class="fa-regular fa-clock text-sky-600"></i> ${b.booking_time}</span>
+                            </div>
+                        </div>
+
+                        <div class="text-xs bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                            <span class="text-slate-400 block font-semibold text-[10px]">MODE & LOKASI BELAJAR</span>
+                            <p>${modeText}</p>
+                            ${b.student_address && b.offline_location === 'rumah_siswa' ? `<p class="text-[11px] text-slate-500 mt-1"><strong>Alamat Pengiriman:</strong> ${b.student_address}</p>` : ''}
+                        </div>
+
+                        ${b.tutors && b.tutors.user_id ? `
+                        <button onclick="startChatWithTutor(${b.tutor_id})" class="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold py-2.5 rounded-xl text-xs transition">
+                            <i class="fa-solid fa-comment-dots"></i> Chat dengan Tutor
+                        </button>` : ''}
+
+                        ${ratingSection}
+                    </div>
+                `;
+            });
+        }
+
+        // FUNGSI CHAT SISI SISWA
+        async function loadChatContacts() {
+            const container = document.getElementById('chat-contacts-container');
+            container.innerHTML = `<p class="text-center text-slate-400 py-6 text-[11px]">Memuat pesan...</p>`;
+
+            const { data: messages } = await _supabase
+                .from('messages')
+                .select('*')
+                .or(`sender_id.eq.${currentStudent.id},receiver_id.eq.${currentStudent.id}`)
+                .order('created_at', { ascending: false });
+
+            if (!messages || messages.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-400 py-6 text-[11px]">Belum ada pesan dengan tutor.<br>Klik "Chat Tutor" di katalog untuk memulai.</p>`;
+                return;
+            }
+
+            const uniqueIds = [...new Set(
+                messages.map(m => m.sender_id === currentStudent.id ? m.receiver_id : m.sender_id)
+            )].filter(uid => uid && uid !== currentStudent.id);
+
+            const { data: tutors } = await _supabase
+                .from('tutors')
+                .select('*')
+                .in('user_id', uniqueIds);
+
+            container.innerHTML = '';
+            uniqueIds.forEach(uid => {
+                const t = (tutors || []).find(x => x.user_id === uid) || { name: 'Tutor GO-LES', avatar: '' };
+                const lastMsg = messages.find(m => m.sender_id === uid || m.receiver_id === uid);
+
+                container.innerHTML += `
+                    <div onclick="openChatWithTutor('${uid}', '${t.name.replace(/'/g, "\\'")}', '${t.avatar || ''}')" class="p-3 bg-white border border-slate-200 rounded-2xl hover:bg-emerald-50/50 transition cursor-pointer flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <img src="${t.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(t.name)}" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                            <div>
+                                <h5 class="font-bold text-xs text-slate-900">${escapeHtml(t.name)}</h5>
+                                <p class="text-[11px] text-slate-500 truncate max-w-[170px]">${lastMsg ? escapeHtml(lastMsg.message) : ''}</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-300 text-xs pr-1"></i>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleFloatingChat() {
+            const chatModal = document.getElementById('chat-modal');
+            if (chatModal.classList.contains('hidden')) {
+                chatModal.classList.remove('hidden');
+                showChatList();
+            } else {
+                closeChatModal();
+            }
+        }
+
+        function closeChatModal() {
+            document.getElementById('chat-modal').classList.add('hidden');
+        }
+
+        function showChatList() {
+            document.getElementById('chat-header-list').classList.remove('hidden');
+            document.getElementById('chat-header-room').classList.add('hidden');
+            document.getElementById('chat-view-list').classList.remove('hidden');
+            document.getElementById('chat-view-room').classList.add('hidden');
+            currentChatTargetUserId = null;
+        }
+
+        // Mulai DM dari kartu katalog / jadwal, walaupun belum pernah ada pesan sebelumnya
+        function startChatWithTutor(tutorId) {
+            const tutor = rawApprovedTutors.find(t => t.id === tutorId)
+                || (studentBookingsCache.find(b => b.tutor_id === tutorId) || {}).tutors;
+
+            if (!tutor || !tutor.user_id) {
+                alert('Tutor ini belum bisa menerima pesan.');
+                return;
+            }
+            openChatWithTutor(tutor.user_id, tutor.name || 'Tutor GO-LES', tutor.avatar || '');
+            document.getElementById('chat-input').focus();
+        }
+
+        async function openChatWithTutor(targetUserId, targetName, targetAvatar) {
+            document.getElementById('chat-modal').classList.remove('hidden');
+            document.getElementById('chat-header-list').classList.add('hidden');
+            document.getElementById('chat-header-room').classList.remove('hidden');
+            document.getElementById('chat-view-list').classList.add('hidden');
+            document.getElementById('chat-view-room').classList.remove('hidden');
+
+            currentChatTargetUserId = targetUserId;
+            document.getElementById('chat-target-name').innerText = targetName;
+            document.getElementById('chat-target-avatar').src = targetAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(targetName)}`;
+
+            await loadChatHistory();
+        }
+
+        async function loadChatHistory() {
+            const box = document.getElementById('chat-messages-box');
+            box.innerHTML = '';
+
+            const { data: messages } = await _supabase
+                .from('messages')
+                .select('*')
+                .or(`and(sender_id.eq.${currentStudent.id},receiver_id.eq.${currentChatTargetUserId}),and(sender_id.eq.${currentChatTargetUserId},receiver_id.eq.${currentStudent.id})`)
+                .order('created_at', { ascending: true });
+
+            if (!messages || messages.length === 0) {
+                box.innerHTML = `<p class="text-center text-slate-400 py-6 text-[11px]">Belum ada percakapan.</p>`;
+                return;
+            }
+
+            messages.forEach(msg => {
+                const isMe = msg.sender_id === currentStudent.id;
+                box.innerHTML += `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                        <div class="${isMe ? 'bg-emerald-600 text-white rounded-tr-none' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none'} px-3.5 py-2 rounded-2xl max-w-[85%] shadow-sm leading-relaxed">
+                            ${escapeHtml(msg.message)}
+                        </div>
+                        <span class="text-[9px] text-slate-400 mt-0.5 px-1">${new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                `;
+            });
+
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msgText = input.value.trim();
+            if (!msgText || !currentChatTargetUserId) return;
+
+            const { error } = await _supabase.from('messages').insert([{
+                sender_id: currentStudent.id,
+                receiver_id: currentChatTargetUserId,
+                message: msgText
+            }]);
+
+            if (!error) {
+                input.value = '';
+                await loadChatHistory();
+                await loadChatContacts();
+            }
+        }
+
+        function listenToRealtimeChat() {
+            _supabase
+                .channel('public:messages')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+                    if (currentChatTargetUserId) loadChatHistory();
+                    loadChatContacts();
+                })
+                .subscribe();
+        }
+
+        async function logout() {
+            await _supabase.auth.signOut();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
